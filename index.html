@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Desafío Vectorial Infinito: ¡Obtén tu Diploma!</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e24;
+            color: #fff;
+            margin: 10px;
+        }
+        .canvas-container {
+            background-color: #111;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        canvas {
+            display: block;
+            background-color: #ffffff;
+            cursor: crosshair;
+        }
+        .dashboard {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            font-size: 15px;
+            background: #2d2d38;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+        .metric { color: #00e5ff; font-weight: bold; }
+        .score-live { color: #ffeb3b; font-weight: bold; font-size: 18px; }
+        
+        .controls {
+            margin-top: 15px;
+            padding: 15px;
+            background: #2d2d38;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            border: 1px solid #444;
+        }
+        .row-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        input {
+            padding: 8px;
+            background: #444;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 6px;
+            width: 85px;
+            text-align: center;
+            font-size: 16px;
+        }
+        input.student-name {
+            width: 200px;
+            text-align: left;
+        }
+        input:disabled {
+            background: #222;
+            color: #888;
+            border-color: #333;
+            cursor: not-allowed;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:disabled {
+            background-color: #444 !important;
+            color: #777 !important;
+            cursor: not-allowed;
+        }
+        .btn-move { background-color: #4caf50; color: white; }
+        .btn-move:hover { background-color: #43a047; }
+        .btn-reset { background-color: #f44336; color: white; }
+        .btn-reset:hover { background-color: #e53935; }
+        .btn-random { background-color: #ff9800; color: white; }
+        .btn-random:hover { background-color: #f57c00; }
+        
+        /* Ventana del Diploma Certificado */
+        .diploma-box {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fdfaf2;
+            color: #2c3e50;
+            border: 10px double #b8860b;
+            padding: 30px;
+            border-radius: 4px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.9);
+            z-index: 20;
+            width: 420px;
+            box-sizing: border-box;
+        }
+        .diploma-box h3 { font-family: 'Georgia', serif; color: #8b6508; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 2px;}
+        .diploma-seal { font-size: 45px; margin: 10px 0; }
+        .diploma-name { font-family: 'Georgia', serif; font-size: 24px; font-weight: bold; color: #111; border-bottom: 2px solid #b8860b; display: inline-block; padding: 0 15px; margin: 10px 0; font-style: italic; }
+        .diploma-grade { font-size: 22px; font-weight: bold; color: #27ae60; margin: 15px 0; }
+        .diploma-footer { font-size: 11px; color: #7f8c8d; margin-top: 20px; font-family: sans-serif; text-transform: uppercase;}
+    </style>
+</head>
+<body>
+
+    <h2>🕹️ Desafío Vectorial: Rutas en Tiempo Real</h2>
+    
+    <div class="canvas-container">
+        <canvas id="mazeCanvas" width="540" height="540"></canvas>
+        
+        <div id="diplomaBox" class="diploma-box">
+            <h3>Mención de Honor</h3>
+            <p style="font-size: 13px; margin: 5px 0;">Otorgado con orgullo a:</p>
+            <div class="diploma-name" id="diplomaStudentName">Estudiante</div>
+            <p style="font-size: 13px; margin: 10px 0 5px 0;">Por demostrar habilidades sobresalientes en el análisis analítico de vectores espaciales en el plano cartesiano.</p>
+            <div class="diploma-grade">Calificación Absoluta: <span id="diplomaGradeText">5.0</span></div>
+            <div class="diploma-seal">📜🎖️</div>
+            <p id="diplomaStats" style="font-size: 11px; font-weight: bold; margin: 0; color: #555;">Errores: 0 | Tiempo: 0s</p>
+            <div class="diploma-footer">Validador Automático de Matemáticas</div>
+            <button class="btn-random" style="margin-top:15px; font-size:13px; padding:6px 12px;" onclick="closeDiplomaAndNewGame()">Generar Nuevo Reto 🎲</button>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="input-group" style="flex-direction: row; align-items: center; gap: 8px;">
+            <label for="studentNameInput" style="font-weight: bold; color: #ff9800;">Estudiante:</label>
+            <input type="text" id="studentNameInput" class="student-name" placeholder="Escribe tu nombre completo...">
+        </div>
+        <div>Posición: <span class="metric" id="posLog">(0.00, 0.00)</span></div>
+        <div>Errores: <span class="metric" style="color: #ff5252;" id="errorsLog">0</span></div>
+        <div>Tiempo: <span class="metric" style="color: #ffeb3b;" id="timerLog">0s</span></div>
+        <div>Nota: <span class="score-live" id="liveGradeLog">5.0</span></div>
+    </div>
+
+    <div class="controls" id="controlsBox">
+        <div class="row-controls">
+            <button class="btn-random" id="btnRandom" onclick="generateNewRandomRoute()">Generar Mapa Único y Exclusivo 🎲</button>
+        </div>
+        <div class="row-controls">
+            <div class="input-group">
+                <label for="angle">Ángulo (θ°)</label>
+                <input type="number" id="angle" value="0" min="-360" max="360" step="0.01">
+            </div>
+            <div class="input-group">
+                <label for="dist">Magnitud (d)</label>
+                <input type="number" id="dist" value="0" step="0.01" min="0">
+            </div>
+            <button class="btn-move" id="btnMove" onclick="moveCar()">Mover Auto 🚀</button>
+            <button class="btn-reset" id="btnReset" onclick="resetGame()">Reiniciar Ruta</button>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById("mazeCanvas");
+    const ctx = canvas.getContext("2d");
+    
+    const offset = 40; 
+    const gridCells = 20;
+    const playAreaSize = canvas.width - offset; 
+    const cellSize = playAreaSize / gridCells;  
+
+    let car = { x: 0, y: 0 };
+    let lastSafePos = { x: 0, y: 0 }; 
+    let pathHistory = [{ x: 0, y: 0 }];
+    let mousePos = { x: -100, y: -100 };
+    
+    let errorCount = 0;
+    let secondsElapsed = 0;
+    let timerInterval = null;
+    let gameActive = false;
+    let currentSegmentIndex = 0; 
+
+    // Aquí se guardará la ruta matemática autogenerada en el momento
+    let dynamicRoutePoints = [[0,0], [5,5], [10,10], [15,15], [20,20]];
+    let currentRouteColor = "#3b82f6";
+
+    function toPx(cartX, cartY) {
+        return {
+            x: offset + (cartX * cellSize),
+            y: (gridCells - cartY) * cellSize
+        };
+    }
+
+    function drawSinglePath(points, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 14; 
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        points.forEach((pt, idx) => {
+            let pos = toPx(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(pos.x, pos.y);
+            else ctx.lineTo(pos.x, pos.y);
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.3)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    function drawGame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. CUADRÍCULA
+        ctx.strokeStyle = "#e2e8f0"; 
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#4a5568";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i <= gridCells; i++) {
+            let xPx = offset + (i * cellSize);
+            let yPx = (gridCells - i) * cellSize;
+
+            ctx.beginPath(); ctx.moveTo(xPx, 0); ctx.lineTo(xPx, playAreaSize); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(offset, yPx); ctx.lineTo(canvas.width, yPx); ctx.stroke();
+
+            ctx.textAlign = "center";
+            ctx.fillText(i, xPx, playAreaSize + 15);
+            ctx.textAlign = "right";
+            ctx.fillText(i, offset - 10, yPx);
+        }
+
+        // 2. RUTA DINÁMICA
+        drawSinglePath(dynamicRoutePoints, currentRouteColor);
+
+        // Ejes principales
+        ctx.strokeStyle = "#1a202c";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(offset, 0); ctx.lineTo(offset, playAreaSize); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(offset, playAreaSize); ctx.lineTo(canvas.width, playAreaSize); ctx.stroke();
+
+        // 3. SEÑALIZACIONES
+        let startPos = toPx(0, 0);
+        ctx.fillStyle = "#1e293b"; 
+        ctx.beginPath(); ctx.arc(startPos.x, startPos.y, 8, 0, 2 * Math.PI); ctx.fill();
+
+        let endPos = toPx(20, 20);
+        ctx.fillStyle = "#ef4444"; 
+        ctx.beginPath(); ctx.arc(endPos.x, endPos.y, 8, 0, 2 * Math.PI); ctx.fill();
+
+        // 4. HUELLA DE RECORRIDO
+        ctx.strokeStyle = "#ff0055"; 
+        ctx.lineWidth = 4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        pathHistory.forEach((pt, idx) => {
+            let pos = toPx(pt.x, pt.y);
+            if (idx === 0) ctx.moveTo(pos.x, pos.y);
+            else ctx.lineTo(pos.x, pos.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 5. VEHÍCULO
+        let carPos = toPx(car.x, car.y);
+        ctx.fillStyle = "#000000";
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(carPos.x, carPos.y, 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+
+        // 6. INTERACTIVIDAD COORDENADAS
+        dynamicRoutePoints.forEach(pt => {
+            let nodePx = toPx(pt[0], pt[1]);
+            let dx = mousePos.x - nodePx.x;
+            let dy = mousePos.y - nodePx.y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < 15) {
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 2;
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath(); ctx.arc(nodePx.x, nodePx.y, 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+
+                let labelText = `(${pt[0]}, ${pt[1]})`;
+                ctx.font = "bold 13px sans-serif";
+                let textWidth = ctx.measureText(labelText).width;
+
+                ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+                ctx.fillRect(nodePx.x - (textWidth/2) - 8, nodePx.y - 32, textWidth + 16, 24);
+                ctx.strokeStyle = currentRouteColor;
+                ctx.strokeRect(nodePx.x - (textWidth/2) - 8, nodePx.y - 32, textWidth + 16, 24);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(labelText, nodePx.x, nodePx.y - 20);
+            }
+        });
+    }
+
+    // GENERADOR PURO DE COORDENADAS EN TIEMPO REAL
+    function generateNewRandomRoute() {
+        // Avance controlado en X de 5 en 5 para estructurar 4 tramos perfectos
+        // Eje Y varía libremente entre rangos coherentes para forzar cálculos trigonométricos obligatorios
+        let n1_y = Math.floor(Math.random() * 11) + 4;  // Tramo 1: Y entre 4 y 14
+        let n2_y = Math.floor(Math.random() * 9) + 6;   // Tramo 2: Y entre 6 y 14
+        let n3_y = Math.floor(Math.random() * 13) + 3;  // Tramo 3: Y entre 3 y 15
+
+        dynamicRoutePoints = [
+            [0, 0],
+            [5, n1_y],
+            [10, n2_y],
+            [15, n3_y],
+            [20, 20] // Meta absoluta invariante
+        ];
+
+        // Cambiar tonalidades al azar para refrescar el look visual
+        const colors = ["#3b82f6", "#eab308", "#a855f7", "#10b981", "#ff5722", "#00bcd4"];
+        currentRouteColor = colors[Math.floor(Math.random() * colors.length)];
+
+        resetGame();
+    }
+
+    function startTimer() {
+        if(timerInterval) clearInterval(timerInterval);
+        secondsElapsed = 0;
+        document.getElementById("timerLog").innerText = "0s";
+        
+        timerInterval = setInterval(() => {
+            if(gameActive) {
+                secondsElapsed++;
+                document.getElementById("timerLog").innerText = secondsElapsed + "s";
+                calculateLiveGrade();
+            }
+        }, 1000);
+    }
+
+    function calculateLiveGrade() {
+        let score = 5.0;
+        score -= (errorCount * 0.5);
+        
+        if (secondsElapsed > 120) {
+            let extraTime = secondsElapsed - 120;
+            let penaltyBlocks = Math.floor(extraTime / 10);
+            score -= (penaltyBlocks * 0.1);
+        }
+        
+        if (score < 0) score = 0.0;
+        if (score > 5) score = 5.0;
+        
+        document.getElementById("liveGradeLog").innerText = score.toFixed(1);
+        return score.toFixed(1);
+    }
+
+    function moveCar() {
+        // Validar si el estudiante ingresó su nombre para poder jugar
+        let nameInput = document.getElementById("studentNameInput");
+        let name = nameInput.value.trim();
+        if (name === "") {
+            alert("⚠️ Por favor ingresa tu Nombre Completo en la barra superior antes de mover el vehículo.");
+            nameInput.focus();
+            return;
+        }
+
+        if (!gameActive) gameActive = true; 
+        
+        let inputAngleDeg = parseFloat(document.getElementById("angle").value);
+        let inputDist = parseFloat(document.getElementById("dist").value);
+        
+        if (isNaN(inputAngleDeg) || isNaN(inputDist) || inputDist <= 0) return;
+
+        let targetNode = dynamicRoutePoints[currentSegmentIndex + 1];
+
+        let deltaXTeorico = targetNode[0] - car.x;
+        let deltaYTeorico = targetNode[1] - car.y;
+        
+        let distTeorica = Math.sqrt(deltaXTeorico * deltaXTeorico + deltaYTeorico * deltaYTeorico);
+        let angleTeoricoRad = Math.atan2(deltaYTeorico, deltaXTeorico);
+        let angleTeoricoDeg = angleTeoricoRad * (180 / Math.PI);
+        
+        let targetAngle = (angleTeoricoDeg + 360) % 360;
+        let userAngle = (inputAngleDeg + 360) % 360;
+
+        let diffAngulo = Math.abs(userAngle - targetAngle);
+        if (diffAngulo > 180) diffAngulo = 360 - diffAngulo;
+
+        // FILTROS DE TOLERANCIA DEL 4%
+        let toleranciaMagnitud = distTeorica * 0.04;
+        let toleranciaAngulo = 3.5; 
+
+        let magnitudValida = Math.abs(inputDist - distTeorica) <= toleranciaMagnitud;
+        let anguloValido = diffAngulo <= toleranciaAngulo;
+
+        if (magnitudValida && anguloValido) {
+            car.x = targetNode[0];
+            car.y = targetNode[1];
+            lastSafePos = { x: car.x, y: car.y };
+            pathHistory.push({ x: car.x, y: car.y });
+            currentSegmentIndex++;
+
+            document.getElementById("angle").value = "0";
+            document.getElementById("dist").value = "0";
+
+            if (currentSegmentIndex === dynamicRoutePoints.length - 1) {
+                endGame();
+            }
+        } else {
+            errorCount++;
+            document.getElementById("errorsLog").innerText = errorCount;
+            alert("❌ ¡DESVÍO DETECTADO! Los cálculos vectoriales ingresados superan el margen de error permitido del 4%. Tu auto regresa al punto de control seguro.");
+            
+            car.x = lastSafePos.x;
+            car.y = lastSafePos.y;
+        }
+
+        document.getElementById("posLog").innerText = `(${car.x.toFixed(2)}, ${car.y.toFixed(2)})`;
+        calculateLiveGrade();
+        drawGame();
+    }
+
+    function endGame() {
+        gameActive = false;
+        clearInterval(timerInterval);
+        let finalGrade = calculateLiveGrade();
+        
+        let nameField = document.getElementById("studentNameInput");
+        // BLOQUEO ABSOLUTO: Ya no se puede editar el nombre después de ver el diploma
+        nameField.disabled = true;
+
+        // Cargar los datos directamente en la plantilla del Diploma
+        document.getElementById("diplomaStudentName").innerText = nameField.value.trim();
+        document.getElementById("diplomaGradeText").innerText = finalGrade;
+        document.getElementById("diplomaStats").innerText = `Errores Totales: ${errorCount} | Tiempo Total: ${secondsElapsed}s`;
+
+        // Apagar controles operativos
+        document.getElementById("btnMove").disabled = true;
+        document.getElementById("btnReset").disabled = true;
+        document.getElementById("btnRandom").disabled = true;
+
+        // Desplegar diploma
+        document.getElementById("diplomaBox").style.display = "block";
+    }
+
+    function resetGame() {
+        car = { x: 0, y: 0 };
+        lastSafePos = { x: 0, y: 0 };
+        pathHistory = [{ x: 0, y: 0 }];
+        errorCount = 0;
+        currentSegmentIndex = 0;
+        gameActive = false;
+        
+        document.getElementById("angle").value = "0";
+        document.getElementById("dist").value = "0";
+        
+        document.getElementById("posLog").innerText = "(0.00, 0.00)";
+        document.getElementById("errorsLog").innerText = "0";
+        document.getElementById("liveGradeLog").innerText = "5.0";
+        
+        // Habilitar controles operativos si venían trancados de una partida previa
+        document.getElementById("btnMove").disabled = false;
+        document.getElementById("btnReset").disabled = false;
+        document.getElementById("btnRandom").disabled = false;
+
+        startTimer();
+        drawGame();
+    }
+
+    function closeDiplomaAndNewGame() {
+        document.getElementById("diplomaBox").style.display = "none";
+        // Desbloquear el campo de nombre únicamente para una nueva partida desde cero
+        document.getElementById("studentNameInput").disabled = false;
+        generateNewRandomRoute();
+    }
+
+    function updateMousePos(evt) {
+        let rect = canvas.getBoundingClientRect();
+        if (evt.touches && evt.touches.length > 0) {
+            mousePos.x = evt.touches[0].clientX - rect.left;
+            mousePos.y = evt.touches[0].clientY - rect.top;
+        } else {
+            mousePos.x = evt.clientX - rect.left;
+            mousePos.y = evt.clientY - rect.top;
+        }
+        drawGame();
+    }
+
+    function clearMousePos() {
+        mousePos = { x: -100, y: -100 };
+        drawGame();
+    }
+
+    canvas.addEventListener('mousemove', updateMousePos);
+    canvas.addEventListener('mouseleave', clearMousePos);
+    canvas.addEventListener('touchstart', function(e) { updateMousePos(e); e.preventDefault(); }, {passive: false});
+    canvas.addEventListener('touchmove', function(e) { updateMousePos(e); e.preventDefault(); }, {passive: false});
+    canvas.addEventListener('touchend', clearMousePos);
+
+    // Inicialización aleatoria forzada desde el arranque
+    generateNewRandomRoute();
+</script>
+
+</body>
+</html>
